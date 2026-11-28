@@ -1,0 +1,786 @@
+-- ESP CONTROL PANEL V6
+-- Roblox Studio - LocalScript
+-- Onglets : Aimbot (placeholders), Wall Hack (fonctions ESP), Settings (placeholders)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = workspace.CurrentCamera
+
+local Config = {
+    ESP = true,
+    BoxESP = true,
+    NameESP = true,
+    HealthESP = true,
+    DistanceESP = true,
+    Wallhack = true,
+    MaxDistance = 2000
+}
+
+local Objects = {}
+local Closed = false
+
+-- Nettoie une ancienne copie du panel si le script est relancé.
+local previousGui = PlayerGui:FindFirstChild("ESPControlPanel")
+if previousGui then
+    previousGui:Destroy()
+end
+
+-- ============================================================================
+-- GUI PRINCIPALE
+-- ============================================================================
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ESPControlPanel"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 999
+gui.Parent = PlayerGui
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(470, 390)
+main.Position = UDim2.new(0, 30, 0.3, 0)
+main.BackgroundColor3 = Color3.fromRGB(20, 22, 29)
+main.BorderSizePixel = 0
+main.Parent = gui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 10)
+mainCorner.Parent = main
+
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 48)
+header.BackgroundColor3 = Color3.fromRGB(26, 29, 38)
+header.BorderSizePixel = 0
+header.Parent = main
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 10)
+headerCorner.Parent = header
+
+local headerCover = Instance.new("Frame")
+headerCover.Size = UDim2.new(1, 0, 0, 10)
+headerCover.Position = UDim2.new(0, 0, 1, -10)
+headerCover.BackgroundColor3 = header.BackgroundColor3
+headerCover.BorderSizePixel = 0
+headerCover.Parent = header
+
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -100, 1, 0)
+title.Position = UDim2.fromOffset(16, 0)
+title.BackgroundTransparency = 1
+title.Text = "ESP CONTROL PANEL"
+title.TextColor3 = Color3.fromRGB(245, 247, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 15
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local minimize = Instance.new("TextButton")
+minimize.Name = "Minimize"
+minimize.Size = UDim2.fromOffset(30, 30)
+minimize.Position = UDim2.new(1, -70, 0, 9)
+minimize.BackgroundColor3 = Color3.fromRGB(48, 52, 65)
+minimize.BorderSizePixel = 0
+minimize.Text = "−"
+minimize.TextColor3 = Color3.new(1, 1, 1)
+minimize.Font = Enum.Font.GothamBold
+minimize.TextSize = 18
+minimize.AutoButtonColor = true
+minimize.Parent = header
+
+local minimizeCorner = Instance.new("UICorner")
+minimizeCorner.CornerRadius = UDim.new(0, 6)
+minimizeCorner.Parent = minimize
+
+local close = Instance.new("TextButton")
+close.Name = "Close"
+close.Size = UDim2.fromOffset(30, 30)
+close.Position = UDim2.new(1, -35, 0, 9)
+close.BackgroundColor3 = Color3.fromRGB(135, 45, 55)
+close.BorderSizePixel = 0
+close.Text = "×"
+close.TextColor3 = Color3.new(1, 1, 1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 18
+close.AutoButtonColor = true
+close.Parent = header
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = close
+
+-- Barre latérale des onglets
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0, 118, 1, -62)
+sidebar.Position = UDim2.fromOffset(10, 55)
+sidebar.BackgroundColor3 = Color3.fromRGB(25, 28, 37)
+sidebar.BorderSizePixel = 0
+sidebar.Parent = main
+
+local sidebarCorner = Instance.new("UICorner")
+sidebarCorner.CornerRadius = UDim.new(0, 8)
+sidebarCorner.Parent = sidebar
+
+local sidebarPadding = Instance.new("UIPadding")
+sidebarPadding.PaddingTop = UDim.new(0, 10)
+sidebarPadding.PaddingLeft = UDim.new(0, 8)
+sidebarPadding.PaddingRight = UDim.new(0, 8)
+sidebarPadding.Parent = sidebar
+
+local sidebarLayout = Instance.new("UIListLayout")
+sidebarLayout.Padding = UDim.new(0, 8)
+sidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+sidebarLayout.Parent = sidebar
+
+-- Zone de contenu des pages
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(1, -148, 1, -62)
+content.Position = UDim2.fromOffset(138, 55)
+content.BackgroundColor3 = Color3.fromRGB(25, 28, 37)
+content.BorderSizePixel = 0
+content.Parent = main
+
+local contentCorner = Instance.new("UICorner")
+contentCorner.CornerRadius = UDim.new(0, 8)
+contentCorner.Parent = content
+
+-- ============================================================================
+-- OUTILS UI
+-- ============================================================================
+
+local function addCorner(instance, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius or 6)
+    corner.Parent = instance
+    return corner
+end
+
+local function createPage(pageName)
+    local page = Instance.new("Frame")
+    page.Name = pageName .. "Page"
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = content
+
+    local pageTitle = Instance.new("TextLabel")
+    pageTitle.Name = "PageTitle"
+    pageTitle.Size = UDim2.new(1, -24, 0, 34)
+    pageTitle.Position = UDim2.fromOffset(12, 8)
+    pageTitle.BackgroundTransparency = 1
+    pageTitle.Text = string.upper(pageName)
+    pageTitle.TextColor3 = Color3.fromRGB(240, 243, 250)
+    pageTitle.Font = Enum.Font.GothamBold
+    pageTitle.TextSize = 14
+    pageTitle.TextXAlignment = Enum.TextXAlignment.Left
+    pageTitle.Parent = page
+
+    local options = Instance.new("Frame")
+    options.Name = "Options"
+    options.Size = UDim2.new(1, -24, 1, -52)
+    options.Position = UDim2.fromOffset(12, 44)
+    options.BackgroundTransparency = 1
+    options.Parent = page
+
+    local optionsLayout = Instance.new("UIListLayout")
+    optionsLayout.Padding = UDim.new(0, 7)
+    optionsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    optionsLayout.Parent = options
+
+    return page, options
+end
+
+local function createOptionButton(parent, text, isPlaceholder)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, 0, 0, 36)
+    button.BackgroundColor3 = isPlaceholder
+        and Color3.fromRGB(43, 46, 57)
+        or Color3.fromRGB(35, 39, 50)
+    button.BorderSizePixel = 0
+    button.AutoButtonColor = not isPlaceholder
+    button.Text = text
+    button.TextColor3 = isPlaceholder
+        and Color3.fromRGB(155, 160, 173)
+        or Color3.fromRGB(235, 238, 246)
+    button.Font = Enum.Font.Gotham
+    button.TextSize = 12
+    button.Parent = parent
+    addCorner(button, 6)
+
+    if isPlaceholder then
+        local badge = Instance.new("TextLabel")
+        badge.Size = UDim2.fromOffset(68, 18)
+        badge.Position = UDim2.new(1, -76, 0.5, -9)
+        badge.BackgroundColor3 = Color3.fromRGB(65, 68, 80)
+        badge.BorderSizePixel = 0
+        badge.Text = "À VENIR"
+        badge.TextColor3 = Color3.fromRGB(205, 209, 220)
+        badge.Font = Enum.Font.GothamBold
+        badge.TextSize = 8
+        badge.Parent = button
+        addCorner(badge, 4)
+    end
+
+    return button
+end
+
+-- ============================================================================
+-- PAGES / ONGLETS
+-- ============================================================================
+
+local wallPage, wallOptions = createPage("Wall Hack")
+local aimbotPage, aimbotOptions = createPage("Aimbot")
+local settingsPage, settingsOptions = createPage("Settings")
+
+local pages = {
+    ["Aimbot"] = aimbotPage,
+    ["Wall Hack"] = wallPage,
+    ["Settings"] = settingsPage
+}
+
+local tabButtons = {}
+local activeTab = "Wall Hack"
+
+local function showPage(tabName)
+    activeTab = tabName
+
+    for name, page in pairs(pages) do
+        page.Visible = (name == tabName)
+    end
+
+    for name, button in pairs(tabButtons) do
+        button.BackgroundColor3 = name == tabName
+            and Color3.fromRGB(47, 105, 83)
+            or Color3.fromRGB(35, 39, 50)
+
+        button.TextColor3 = name == tabName
+            and Color3.fromRGB(255, 255, 255)
+            or Color3.fromRGB(190, 195, 207)
+    end
+end
+
+local function createTab(tabName, order)
+    local button = Instance.new("TextButton")
+    button.Name = tabName:gsub("%s+", "") .. "Tab"
+    button.LayoutOrder = order
+    button.Size = UDim2.new(1, 0, 0, 42)
+    button.BackgroundColor3 = Color3.fromRGB(35, 39, 50)
+    button.BorderSizePixel = 0
+    button.Text = tabName
+    button.TextColor3 = Color3.fromRGB(190, 195, 207)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 11
+    button.AutoButtonColor = true
+    button.Parent = sidebar
+    addCorner(button, 6)
+
+    tabButtons[tabName] = button
+
+    button.Activated:Connect(function()
+        showPage(tabName)
+    end)
+end
+
+createTab("Aimbot", 1)
+createTab("Wall Hack", 2)
+createTab("Settings", 3)
+
+-- ============================================================================
+-- COULEUR DE VIE DYNAMIQUE : VERT -> ORANGE -> ROUGE
+-- ============================================================================
+
+local function getHealthColor(health, maxHealth)
+    local ratio = math.clamp(health / math.max(maxHealth, 1), 0, 1)
+
+    local red = Color3.fromRGB(255, 45, 45)
+    local orange = Color3.fromRGB(255, 165, 0)
+    local green = Color3.fromRGB(50, 255, 90)
+
+    local color
+    if ratio <= 0.5 then
+        color = red:Lerp(orange, ratio * 2)
+    else
+        color = orange:Lerp(green, (ratio - 0.5) * 2)
+    end
+
+    return string.format(
+        "rgb(%d,%d,%d)",
+        math.floor(color.R * 255),
+        math.floor(color.G * 255),
+        math.floor(color.B * 255)
+    )
+end
+
+-- ============================================================================
+-- BOX ESP 2D
+-- ============================================================================
+
+local function createBox()
+    local box = Instance.new("Frame")
+    box.Name = "PlayerBox"
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 0
+    box.Visible = false
+    box.ZIndex = 20
+    box.Parent = gui
+
+    local lines = {}
+    for i = 1, 4 do
+        local line = Instance.new("Frame")
+        line.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        line.BorderSizePixel = 0
+        line.ZIndex = 21
+        line.Parent = box
+        table.insert(lines, line)
+    end
+
+    -- Haut, bas, gauche, droite
+    lines[1].Position = UDim2.fromOffset(0, 0)
+    lines[1].Size = UDim2.new(1, 0, 0, 2)
+    lines[2].Position = UDim2.new(0, 0, 1, -2)
+    lines[2].Size = UDim2.new(1, 0, 0, 2)
+    lines[3].Position = UDim2.fromOffset(0, 0)
+    lines[3].Size = UDim2.new(0, 2, 1, 0)
+    lines[4].Position = UDim2.new(1, -2, 0, 0)
+    lines[4].Size = UDim2.new(0, 2, 1, 0)
+
+    return box
+end
+
+-- ============================================================================
+-- ESP PLAYERS
+-- ============================================================================
+
+local function createESP(player)
+    if player == LocalPlayer or Objects[player] then
+        return
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "TestESP"
+    highlight.FillColor = Color3.fromRGB(255, 50, 50)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.75
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Enabled = false
+    highlight.Parent = gui
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "TestESPInfo"
+    billboard.Size = UDim2.fromOffset(170, 65)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Enabled = false
+    billboard.Parent = gui
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.fromScale(1, 1)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.RichText = true
+    label.Parent = billboard
+
+    local box = createBox()
+
+    Objects[player] = {
+        Highlight = highlight,
+        Billboard = billboard,
+        Label = label,
+        Box = box,
+        CharacterConnection = nil
+    }
+
+    local function attach(character)
+        if not Objects[player] then
+            return
+        end
+
+        highlight.Adornee = character
+
+        local head = character:FindFirstChild("Head")
+            or character:WaitForChild("Head", 5)
+
+        if Objects[player] and head then
+            billboard.Adornee = head
+        end
+    end
+
+    if player.Character then
+        task.spawn(attach, player.Character)
+    end
+
+    Objects[player].CharacterConnection = player.CharacterAdded:Connect(attach)
+end
+
+local function removeESP(player)
+    local object = Objects[player]
+    if not object then
+        return
+    end
+
+    if object.CharacterConnection then
+        object.CharacterConnection:Disconnect()
+    end
+
+    object.Highlight:Destroy()
+    object.Billboard:Destroy()
+    object.Box:Destroy()
+    Objects[player] = nil
+end
+
+local function updateBox(object, character)
+    Camera = workspace.CurrentCamera
+    if not Camera then
+        object.Box.Visible = false
+        return
+    end
+
+    local success, cf, size = pcall(function()
+        return character:GetBoundingBox()
+    end)
+
+    if not success then
+        object.Box.Visible = false
+        return
+    end
+
+    local minX, minY = math.huge, math.huge
+    local maxX, maxY = -math.huge, -math.huge
+    local visiblePoints = 0
+
+    for _, x in ipairs({-1, 1}) do
+        for _, y in ipairs({-1, 1}) do
+            for _, z in ipairs({-1, 1}) do
+                local worldCorner = cf:PointToWorldSpace(Vector3.new(
+                    size.X * x / 2,
+                    size.Y * y / 2,
+                    size.Z * z / 2
+                ))
+
+                local screen = Camera:WorldToViewportPoint(worldCorner)
+                if screen.Z > 0 then
+                    visiblePoints += 1
+                    minX = math.min(minX, screen.X)
+                    minY = math.min(minY, screen.Y)
+                    maxX = math.max(maxX, screen.X)
+                    maxY = math.max(maxY, screen.Y)
+                end
+            end
+        end
+    end
+
+    if visiblePoints < 2 then
+        object.Box.Visible = false
+        return
+    end
+
+    local viewport = Camera.ViewportSize
+    minX = math.clamp(minX, 0, viewport.X)
+    minY = math.clamp(minY, 0, viewport.Y)
+    maxX = math.clamp(maxX, 0, viewport.X)
+    maxY = math.clamp(maxY, 0, viewport.Y)
+
+    local width = maxX - minX
+    local height = maxY - minY
+
+    if width < 2 or height < 2 then
+        object.Box.Visible = false
+        return
+    end
+
+    object.Box.Position = UDim2.fromOffset(minX, minY)
+    object.Box.Size = UDim2.fromOffset(width, height)
+    object.Box.Visible = true
+end
+
+-- Initialise les joueurs présents puis écoute les arrivées/départs.
+for _, player in ipairs(Players:GetPlayers()) do
+    createESP(player)
+end
+
+local addedConnection = Players.PlayerAdded:Connect(createESP)
+local removingConnection = Players.PlayerRemoving:Connect(removeESP)
+
+-- ============================================================================
+-- OPTIONS WALL HACK : mêmes options et mêmes fonctions que la V5
+-- ============================================================================
+
+local function createWallToggle(name)
+    local button = createOptionButton(wallOptions, "", false)
+
+    local function refresh()
+        button.Text = name .. "     " .. (Config[name] and "ON" or "OFF")
+        button.BackgroundColor3 = Config[name]
+            and Color3.fromRGB(35, 105, 75)
+            or Color3.fromRGB(55, 58, 68)
+    end
+
+    button.Activated:Connect(function()
+        Config[name] = not Config[name]
+        refresh()
+    end)
+
+    refresh()
+end
+
+for _, name in ipairs({
+    "ESP",
+    "BoxESP",
+    "NameESP",
+    "HealthESP",
+    "DistanceESP",
+    "Wallhack"
+}) do
+    createWallToggle(name)
+end
+
+-- ============================================================================
+-- AIMBOT : BOUTONS VISUELS UNIQUEMENT, NON FONCTIONNELS POUR LE MOMENT
+-- ============================================================================
+
+createOptionButton(aimbotOptions, "Enable Aimbot", true)
+createOptionButton(aimbotOptions, "Target Part  |  Head", true)
+createOptionButton(aimbotOptions, "Aim FOV  |  120", true)
+createOptionButton(aimbotOptions, "Smoothness  |  5", true)
+createOptionButton(aimbotOptions, "Visibility Check", true)
+
+local aimbotNote = Instance.new("TextLabel")
+aimbotNote.Size = UDim2.new(1, 0, 0, 35)
+aimbotNote.BackgroundTransparency = 1
+aimbotNote.Text = "Onglet en construction"
+aimbotNote.TextColor3 = Color3.fromRGB(125, 132, 148)
+aimbotNote.Font = Enum.Font.Gotham
+
+aimbotNote.TextSize = 10
+aimbotNote.Parent = aimbotOptions
+
+-- ============================================================================
+-- SETTINGS : BOUTONS VISUELS UNIQUEMENT, NON FONCTIONNELS POUR LE MOMENT
+-- ============================================================================
+
+createOptionButton(settingsOptions, "Max Distance  |  2000 studs", true)
+createOptionButton(settingsOptions, "Box Color  |  Green", true)
+createOptionButton(settingsOptions, "ESP Color  |  Red", true)
+
+-- Raccourci clavier personnalisable pour masquer / réafficher le panel.
+local panelToggleKey = Enum.KeyCode.RightShift
+local waitingForPanelKey = false
+
+local keybindButton = createOptionButton(
+    settingsOptions,
+    "Toggle Panel Key  |  " .. panelToggleKey.Name,
+    false
+)
+
+local function refreshKeybindButton()
+    if waitingForPanelKey then
+        keybindButton.Text = "Appuie sur une touche...  (Échap pour annuler)"
+        keybindButton.BackgroundColor3 = Color3.fromRGB(47, 105, 83)
+    else
+        keybindButton.Text = "Toggle Panel Key  |  " .. panelToggleKey.Name
+        keybindButton.BackgroundColor3 = Color3.fromRGB(35, 39, 50)
+    end
+end
+
+keybindButton.Activated:Connect(function()
+    waitingForPanelKey = true
+    refreshKeybindButton()
+end)
+
+createOptionButton(settingsOptions, "Reset Settings", true)
+
+local settingsNote = Instance.new("TextLabel")
+settingsNote.Size = UDim2.new(1, 0, 0, 35)
+settingsNote.BackgroundTransparency = 1
+settingsNote.Text = "Paramètres supplémentaires à venir"
+settingsNote.TextColor3 = Color3.fromRGB(125, 132, 148)
+settingsNote.Font = Enum.Font.Gotham
+settingsNote.TextSize = 10
+settingsNote.Parent = settingsOptions
+
+-- Affiche Wall Hack par défaut.
+showPage("Wall Hack")
+
+-- ============================================================================
+-- UPDATE LOOP ESP
+-- ============================================================================
+
+local renderConnection = RunService.RenderStepped:Connect(function()
+    Camera = workspace.CurrentCamera
+    if not Camera then
+        return
+    end
+
+    for player, object in pairs(Objects) do
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        local valid = false
+        if Config.ESP and character and character.Parent and root and humanoid and humanoid.Health > 0 then
+            local distance = (Camera.CFrame.Position - root.Position).Magnitude
+            valid = distance <= Config.MaxDistance
+        end
+
+        -- Wallhack (Highlight) reste séparé du rectangle Box ESP.
+        object.Highlight.Enabled = valid and Config.Wallhack
+        object.Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+
+        -- Box ESP 2D.
+        if valid and Config.BoxESP then
+            updateBox(object, character)
+        else
+            object.Box.Visible = false
+        end
+
+        -- Nom, distance et vie.
+        if valid then
+            local head = character:FindFirstChild("Head")
+            object.Billboard.Adornee = head
+
+            local distance = math.floor((Camera.CFrame.Position - root.Position).Magnitude)
+            local lines = {}
+
+            if Config.NameESP then
+                table.insert(lines, player.DisplayName)
+            end
+
+            if Config.DistanceESP then
+                table.insert(lines, distance .. " studs")
+            end
+
+            if Config.HealthESP then
+                local health = math.floor(humanoid.Health)
+                local maxHealth = math.floor(humanoid.MaxHealth)
+                local color = getHealthColor(humanoid.Health, humanoid.MaxHealth)
+
+                table.insert(lines,
+                    '<font color="' .. color .. '">HP: '
+                    .. health .. '/' .. maxHealth .. '</font>'
+                )
+            end
+
+            object.Label.Text = table.concat(lines, "\n")
+            object.Billboard.Enabled = head ~= nil and #lines > 0
+        else
+            object.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- ============================================================================
+-- MINIMISER / FERMETURE / DÉPLACEMENT DU PANEL
+-- ============================================================================
+
+local minimized = false
+
+minimize.Activated:Connect(function()
+    minimized = not minimized
+    sidebar.Visible = not minimized
+    content.Visible = not minimized
+    main.Size = minimized
+        and UDim2.fromOffset(470, 48)
+        or UDim2.fromOffset(470, 390)
+end)
+
+-- Raccourci clavier : la touche choisie masque / réaffiche le panel.
+-- Le branchement reste actif même lorsque le panel est masqué.
+local keyInputConnection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then
+        return
+    end
+
+    if waitingForPanelKey then
+        if input.KeyCode == Enum.KeyCode.Escape then
+            waitingForPanelKey = false
+            refreshKeybindButton()
+            return
+        end
+
+        if input.KeyCode ~= Enum.KeyCode.Unknown then
+            panelToggleKey = input.KeyCode
+            waitingForPanelKey = false
+            refreshKeybindButton()
+        end
+        return
+    end
+
+    if gameProcessed then
+        return
+    end
+
+    if input.KeyCode == panelToggleKey then
+        main.Visible = not main.Visible
+    end
+end)
+
+-- Déplacement du panel en faisant glisser l'en-tête.
+local dragging = false
+local dragStart
+local startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+local function cleanup()
+    if Closed then
+        return
+    end
+    Closed = true
+
+    renderConnection:Disconnect()
+    addedConnection:Disconnect()
+    removingConnection:Disconnect()
+    keyInputConnection:Disconnect()
+
+    for player in pairs(Objects) do
+        removeESP(player)
+    end
+
+    gui:Destroy()
+end
+
+close.Activated:Connect(cleanup)
+
+print("[ESP V7] Panel à onglets avec raccourci clavier chargé")
