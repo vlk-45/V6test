@@ -40,7 +40,7 @@ gui.Name = "ESPControlPanel"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.DisplayOrder = 10000
+gui.DisplayOrder = 999
 gui.Parent = PlayerGui
 
 local main = Instance.new("Frame")
